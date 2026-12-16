@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akari Lab</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #172c3a;
+    --muted: #536775;
+    --border: #dce5e9;
+    --surface: #fff;
+    --page: #f3f6f7;
+    --blue: #146881;
+    --blue-soft: #e6f2f5;
+    --gold: #a15b12;
+    --red: #b6383c;
+    --green: #1e7151;
+    font-family: Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); }
+  button, input, select { font: inherit; }
+  button, select { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .52; }
+  button:focus-visible, input:focus-visible, select:focus-visible, .edge:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .app { width: min(100%, 1280px); margin: auto; padding: 28px 34px 32px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .logo {
+    display: grid; grid-template-columns: repeat(3, 7px); grid-template-rows: repeat(3, 7px);
+    gap: 3px; padding: 9px; background: #dcecf0; border-radius: 11px; flex: none;
+  }
+  .logo span { border-radius: 2px; background: #4b8798; }
+  .logo span:nth-child(2n) { background: #bddee5; }
+  .logo span:nth-child(5) { background: #f3b65a; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.06; }
+  .subtitle { color: var(--muted); margin-top: 5px; font-size: .91rem; }
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid #cbdade; border-radius: 8px; background: #fff; color: var(--ink);
+    font-size: .86rem; font-weight: 650; min-height: 38px; padding: 7px 12px;
+    white-space: nowrap;
+  }
+  .button:hover:not(:disabled) { background: #f1f7f8; }
+  .button svg { width: 16px; height: 16px; }
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 28px;
+    padding: 15px 18px; margin-bottom: 18px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--surface);
+  }
+  .control-group, .dimensions, .light-controls {
+    display: flex; align-items: end; flex-wrap: wrap; gap: 10px;
+  }
+  .field { display: grid; gap: 5px; color: var(--muted); font-size: .82rem; font-weight: 650; }
+  select, input[type="number"] {
+    min-height: 38px; border: 1px solid #cbdade; border-radius: 8px; padding: 7px 9px;
+    color: var(--ink); background: #fff; font-size: .9rem;
+  }
+  select { padding-right: 23px; }
+  input[type="number"] { width: 62px; }
+  .slider {
+    width: 118px; min-height: 38px; display: flex; align-items: center; gap: 8px;
+    border-radius: 8px; background: #edf4f5; padding: 0 8px;
+  }
+  input[type="range"] { width: 100%; min-width: 0; accent-color: var(--blue); }
+  output { min-width: 1.5ch; font-size: .9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 18px; align-items: stretch; }
+  .panel {
+    min-width: 0; display: flex; flex-direction: column; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+  }
+  .panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h2 { font-size: 1.24rem; font-weight: 720; letter-spacing: -.025em; }
+  .muted { color: var(--muted); font-size: .82rem; }
+  .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 15px 0 14px; }
+  .toolset { display: flex; padding: 3px; gap: 3px; background: #edf3f5; border-radius: 9px; }
+  .toolset button {
+    color: var(--muted); background: transparent; min-height: 33px; border: 1px solid transparent;
+    border-radius: 6px; font-size: .83rem; font-weight: 650; padding: 5px 10px;
+  }
+  .toolset button[aria-pressed="true"] { color: var(--blue); background: white; border-color: #d8e5e9; }
+  .clear-button { margin-left: auto; }
+  .board-stage {
+    display: grid; place-items: center; min-height: 376px; flex: 1;
+    background: #f1f5f6; border: 1px solid #e6edf0; border-radius: 11px; padding: 13px;
+  }
+  .board {
+    display: grid; gap: 4px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    width: min(100%, var(--board-width)); user-select: none;
+  }
+  .cell {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1;
+    border: 1px solid #cbd9df; border-radius: clamp(3px, .6vw, 7px);
+    background: var(--light-fill, #fff); color: var(--ink); padding: 0; width: 100%;
+    min-width: 0; box-shadow: inset 0 1px 0 #ffffffa0;
+  }
+  .cell:hover { border-color: var(--blue); }
+  .cell.wall { border-color: #273b46; background: #273b46; color: #fff; box-shadow: none; }
+  .cell.bulb { background: #ffdc83; border-color: #bd8133; }
+  .cell.conflict { background: #ffe1dc; border-color: var(--red); color: #882f32; }
+  .cell.trace:not(.active) { box-shadow: inset 0 0 0 1.5px #5396a9; }
+  .cell.active { outline: 2px solid var(--blue); outline-offset: 1px; z-index: 1; }
+  .cell-label, .brightness { position: absolute; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; }
+  .cell-label { top: 7%; left: 9%; font-size: clamp(.59rem, 1.15vw, .94rem); }
+  .brightness { right: 8%; bottom: 8%; font-size: clamp(.58rem, 1.05vw, .84rem); color: #69471d; }
+  .cell.conflict .brightness { color: #882f32; }
+  .bulb-icon { width: 42%; height: 42%; color: #754508; }
+  .cell.conflict .bulb-icon { color: #9e3537; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 7px 16px; margin-top: 13px; font-size: .86rem; color: var(--muted); }
+  .stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .status { min-height: 1.2em; margin-top: 8px; color: var(--muted); font-size: .82rem; }
+  .status.ok { color: var(--green); font-weight: 650; }
+  .status.problem { color: var(--red); font-weight: 650; }
+  .graph-scroll {
+    flex: 1; min-height: 340px; max-height: 540px; overflow-y: auto; overflow-x: hidden;
+    margin-top: 9px; scrollbar-gutter: stable both-edges;
+  }
+  .graph { display: block; width: 100%; height: auto; }
+  .graph text { font-family: inherit; }
+  .graph-caption { fill: var(--muted); font-size: 14px; font-weight: 650; }
+  .vertex rect { fill: #eef4f6; stroke: #c6d9df; stroke-width: 1.15; }
+  .vertex text { fill: var(--ink); font-size: 15px; font-weight: 680; }
+  .vertex.active rect { fill: #d7edf3; stroke: var(--blue); stroke-width: 1.6; }
+  .wire { stroke: #a8bac3; stroke-width: 1.6; fill: none; }
+  .hit { stroke: transparent; stroke-width: 11; fill: none; pointer-events: stroke; cursor: pointer; }
+  .edge.bulb .wire { stroke: var(--gold); stroke-width: 3.9; }
+  .edge.conflict .wire { stroke: var(--red); stroke-width: 3.9; }
+  .highlight-wire {
+    fill: none; stroke: var(--blue); stroke-width: 3.4; stroke-dasharray: 5 3;
+    stroke-linecap: round; pointer-events: none;
+  }
+  .graph-key { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 18px; font-size: .78rem; color: var(--muted); }
+  .swatch { display: inline-block; width: 19px; border-top: 3px solid var(--gold); margin-right: 5px; vertical-align: middle; }
+  .swatch.conflict { border-color: var(--red); }
+  .swatch.inspect { border-color: var(--blue); border-top-style: dashed; }
+  .readout {
+    border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px;
+    min-height: 63px; display: grid; align-content: start; gap: 4px;
+  }
+  #link-title { font-size: .88rem; font-weight: 700; }
+  #link-detail, #mode-note { color: var(--muted); font-size: .79rem; line-height: 1.4; }
+  #mode-note { margin-top: 8px; }
+
+  @media (max-width: 900px) {
+    .app { padding: 21px 20px 24px; }
+    .panel { padding: 15px; }
+    .board-stage { min-height: 285px; }
+    .graph-scroll { min-height: 0; }
+  }
+  @media (max-width: 710px) {
+    .workspace { grid-template-columns: 1fr; }
+    .masthead { margin-bottom: 14px; }
+    .controls { gap: 13px; }
+    .graph-scroll { max-height: 440px; }
+  }
+  @media (max-width: 440px) {
+    .app { padding: 17px 12px; }
+    .logo { display: none; }
+    .subtitle { font-size: .79rem; }
+    .controls { padding: 13px 12px; }
+    .board { gap: 3px; }
+    .board-stage { min-height: 235px; padding: 9px; }
+    .panel { padding: 13px; }
+    .clear-button { margin-left: 0; }
+  }
+  @media print {
+    body { background: white; }
+    .app { padding: 0; }
+    .controls, .fullscreen, .tools { display: none; }
+    .workspace { grid-template-columns: 1fr 1fr; }
+    .graph-scroll { max-height: none; overflow: visible; }
+    .panel { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div><h1>Akari Lab</h1><p class="subtitle">Board and bipartite graph</p></div>
+    </div>
+    <button id="fullscreen" class="button fullscreen" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+      </svg>
+      <span id="fullscreen-label">Full screen</span>
+    </button>
+  </header>
+
+  <section class="controls" aria-label="Board and light settings">
+    <div class="control-group">
+      <label class="field">Preset
+        <select id="preset">
+          <option value="" disabled>Custom board</option>
+          <option value="paper" selected>5 × 5 example</option>
+          <option value="staircase">Five-cell staircase</option>
+          <option value="range">Limited-range example</option>
+          <option value="decay">Overlapping light</option>
+          <option value="blank">Blank board</option>
+        </select>
+      </label>
+      <form id="dimensions" class="dimensions">
+        <label class="field">Rows<input id="rows" type="number" min="1" max="12" value="5" required></label>
+        <label class="field">Columns<input id="columns" type="number" min="1" max="12" value="5" required></label>
+        <button class="button" type="submit">Resize</button>
+      </form>
+    </div>
+    <div class="light-controls">
+      <label class="field">Light rule
+        <select id="mode">
+          <option value="classic">Classic</option>
+          <option value="range">Limited range</option>
+          <option value="decay">Brightness decay</option>
+        </select>
+      </label>
+      <label class="field" id="range-field" hidden>Range
+        <span class="slider"><input id="range" type="range" min="0" max="12" value="1"><output id="range-value" for="range">1</output></span>
+      </label>
+      <label class="field" id="power-field" hidden>Bulb strength
+        <span class="slider"><input id="power" type="range" min="1" max="24" value="10"><output id="power-value" for="power">10</output></span>
+      </label>
+      <label class="field" id="target-field" hidden>Target brightness
+        <span class="slider"><input id="target" type="range" min="1" max="24" value="7"><output id="target-value" for="target">7</output></span>
+      </label>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <section class="panel" aria-labelledby="board-heading">
+      <div class="panel-heading"><h2 id="board-heading">Board</h2><span class="muted" id="board-size">5 × 5</span></div>
+      <div class="tools">
+        <div class="toolset" role="group" aria-label="Board editing tool">
+          <button type="button" data-tool="bulb" aria-pressed="true">Bulb</button>
+          <button type="button" data-tool="wall" aria-pressed="false">Wall</button>
+          <button type="button" data-tool="inspect" aria-pressed="false">Inspect</button>
+        </div>
+        <button id="clear-bulbs" class="button clear-button" type="button">Clear bulbs</button>
+      </div>
+      <div class="board-stage">
+        <div id="board" class="board" role="group" aria-label="Editable Akari board"></div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <span><strong id="bulb-count">0</strong> bulbs</span>
+        <span><strong id="lit-count">0/0</strong> lit</span>
+        <span><strong id="conflict-count">0</strong> conflicting pairs</span>
+      </div>
+      <p id="board-status" class="status"></p>
+    </section>
+    <section class="panel" aria-labelledby="graph-heading">
+      <div class="panel-heading">
+        <h2 id="graph-heading">Bipartite graph</h2>
+        <span class="muted" id="graph-size"></span>
+      </div>
+      <div class="graph-scroll">
+        <svg id="graph" class="graph" role="group" aria-label="Bipartite graph of horizontal and vertical segments"></svg>
+      </div>
+      <div class="graph-key" aria-label="Graph legend">
+        <span><i class="swatch"></i>Bulb edge</span>
+        <span><i class="swatch conflict"></i>Conflicting bulb</span>
+        <span><i class="swatch inspect"></i>Inspected edge</span>
+      </div>
+      <div class="readout">
+        <p id="link-title">Each white cell gives one edge.</p>
+        <p id="link-detail">Hover over a cell or select an edge to see its two segments.</p>
+      </div>
+      <p id="mode-note"></p>
+    </section>
+  </main>
+</div>
+<script>
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const boardElement = byId("board");
+const graphElement = byId("graph");
+const tools = [...document.querySelectorAll("[data-tool]")];
+const sliders = ["range", "power", "target"];
+const presets = {
+  paper: { rows: [".*#*.", "#.*.#", "##.##", "##..#", "##.*."], mode: "classic" },
+  staircase: { rows: ["..#", "#..", "##."], mode: "classic" },
+  range: { rows: ["#.#.#", ".*.*.", "#.#.#"], mode: "range", range: 1 },
+  decay: { rows: ["*.........*"], mode: "decay", power: 10, target: 7 }
+};
+const bulbIcon = '<svg class="bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h6m-5 3h4m-2-20a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 2Z"/></svg>';
+
+const state = {
+  rows: 5, columns: 5, tiles: [],
+  mode: "classic", range: 1, power: 10, target: 7,
+  tool: "bulb", hovered: null, selected: null, cursor: 0
+};
+let model;
+let boardButtons = [];
+let edgeElements = new Map();
+let vertexElements = new Map();
+let highlightWire;
+
+function nameCell(index) {
+  let name = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + (n - 1) % 26) + name;
+  }
+  return name;
+}
+
+function findSegments(tiles, rows, columns, horizontal) {
+  const segments = [];
+  const membership = [];
+  const lineCount = horizontal ? rows : columns;
+  const lineLength = horizontal ? columns : rows;
+  const prefix = horizontal ? "H" : "V";
+
+  for (let line = 0; line < lineCount; line++) {
+    let segment = null;
+    for (let along = 0; along < lineLength; along++) {
+      const index = horizontal ? line * columns + along : along * columns + line;
+      if (tiles[index] === "#") {
+        segment = null;
+        continue;
+      }
+      if (!segment) {
+        segment = { name: prefix + (segments.length + 1), cells: [] };
+        segments.push(segment);
+      }
+      segment.cells.push(index);
+      membership[index] = segment;
+    }
+  }
+  return { segments, membership };
+}
+
+function lightAt(distance, settings) {
+  if (settings.mode === "range") return distance <= settings.range ? 1 : 0;
+  if (settings.mode === "decay") return Math.max(0, settings.power - distance);
+  return 1;
+}
+
+function analyzeBoard(settings) {
+  const { rows, columns, tiles } = settings;
+  const horizontal = findSegments(tiles, rows, columns, true);
+  const vertical = findSegments(tiles, rows, columns, false);
+  const white = [];
+  const byIndex = [];
+
+  tiles.forEach((tile, index) => {
+    if (tile === "#") return;
+    const cell = {
+      index, name: nameCell(white.length),
+      row: Math.floor(index / columns), column: index % columns,
+      horizontal: horizontal.membership[index], vertical: vertical.membership[index],
+      bulb: tile === "*", brightness: 0, conflict: false
+    };
+    white.push(cell);
+    byIndex[index] = cell;
+  });
+
+  const bulbs = white.filter(cell => cell.bulb);
+  let conflicts = 0;
+  for (const source of bulbs) {
+    const reachable = new Set([...source.horizontal.cells, ...source.vertical.cells]);
+    for (const index of reachable) {
+      const cell = byIndex[index];
+      const distance = Math.abs(source.row - cell.row) + Math.abs(source.column - cell.column);
+      const light = lightAt(distance, settings);
+      cell.brightness += light;
+      if (light > 0 && cell.bulb && source.index < index) {
+        source.conflict = true;
+        cell.conflict = true;
+        conflicts++;
+      }
+    }
+  }
+
+  const target = settings.mode === "decay" ? settings.target : 1;
+  const lit = white.filter(cell => cell.brightness >= target).length;
+  return { horizontal, vertical, white, byIndex, bulbs, conflicts, target, lit };
+}
+
+function drawBoard() {
+  const fragment = document.createDocumentFragment();
+  boardElement.style.setProperty("--cols", state.columns);
+  boardElement.style.setProperty("--board-width", Math.min(378, state.columns * 78, 352 * state.columns / state.rows) + "px");
+  boardButtons = state.tiles.map((tile, index) => {
+    const cell = model.byIndex[index];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cell";
+    button.dataset.index = index;
+    button.tabIndex = index === state.cursor ? 0 : -1;
+
+    if (cell) {
+      const label = document.createElement("span");
+      label.className = "cell-label";
+      label.textContent = cell.name;
+      button.append(label);
+      const shade = Math.min(1, cell.brightness / model.target);
+      if (shade > 0) button.style.setProperty("--light-fill", "hsl(43 92% " + (98 - 15 * shade) + "%)");
+      if (cell.bulb) {
+        button.classList.add("bulb");
+        button.insertAdjacentHTML("beforeend", bulbIcon);
+      }
+      if (cell.conflict) button.classList.add("conflict");
+      if (state.mode === "decay") {
+        const brightness = document.createElement("span");
+        brightness.className = "brightness";
+        brightness.textContent = cell.brightness;
+        button.append(brightness);
+      }
+      button.setAttribute("aria-label", "Cell " + cell.name + (cell.bulb ? ", bulb" : "") +
+        (cell.conflict ? ", conflicting" : "") + ", brightness " + cell.brightness);
+    } else {
+      button.classList.add("wall");
+      button.setAttribute("aria-label", "Wall, row " + (Math.floor(index / state.columns) + 1) +
+        ", column " + (index % state.columns + 1));
+    }
+
+    button.addEventListener("pointerenter", () => showHover(index));
+    button.addEventListener("pointerleave", () => showHover(null));
+    button.addEventListener("focus", () => {
+      setCursor(index);
+      showHover(index);
+    });
+    button.addEventListener("blur", () => showHover(null));
+    button.addEventListener("click", (event) => editCell(index, event.shiftKey ? "wall" : state.tool));
+    fragment.append(button);
+    return button;
+  });
+  boardElement.replaceChildren(fragment);
+}
+
+function svgElement(tag, attributes = {}, text = "") {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, val] of Object.entries(attributes)) element.setAttribute(key, val);
+  if (text) element.textContent = text;
+  return element;
+}
+
+function drawGraph() {
+  const width = 552;
+  const H = model.horizontal.segments;
+  const V = model.vertical.segments;
+  const height = Math.max(360, 30 * Math.max(H.length, V.length) + 60);
+  const start = 65;
+  const end = height - 25;
+  const points = new Map();
+  const wires = svgElement("g");
+  const vertices = svgElement("g");
+
+  graphElement.setAttribute("viewBox", "0 0 " + width + " " + height);
+  graphElement.replaceChildren();
+  edgeElements = new Map();
+  vertexElements = new Map();
+  highlightWire = svgElement("path", { class: "highlight-wire", visibility: "hidden" });
+
+  if (!model.white.length) {
+    graphElement.append(svgElement("text", {
+      x: width / 2, y: height / 2, "text-anchor": "middle", class: "graph-caption"
+    }, "Add a white cell to create an edge."));
+    return;
+  }
+
+  const columns = [
+    { segments: H, x: 85, label: "Horizontal segments" },
+    { segments: V, x: width - 85, label: "Vertical segments" }
+  ];
+  for (const column of columns) {
+    vertices.append(svgElement("text", {
+      x: column.x, y: 30, "text-anchor": "middle", class: "graph-caption"
+    }, column.label));
+    column.segments.forEach((segment, index) => {
+      const y = column.segments.length === 1 ? (start + end) / 2 :
+        start + index * (end - start) / (column.segments.length - 1);
+      const group = svgElement("g", { class: "vertex", "data-segment": segment.name });
+      group.append(
+        svgElement("rect", { x: column.x - 21, y: y - 12, width: 42, height: 24, rx: 7 }),
+        svgElement("text", { x: column.x, y, "dominant-baseline": "central", "text-anchor": "middle" }, segment.name)
+      );
+      points.set(segment.name, { x: column.x, y });
+      vertexElements.set(segment.name, group);
+      vertices.append(group);
+    });
+  }
+
+  // Draw bulb edges over ordinary edges so the selected matching is visible.
+  const edges = [...model.white].sort((a, b) => Number(a.bulb) - Number(b.bulb));
+  for (const cell of edges) {
+    const left = points.get(cell.horizontal.name);
+    const right = points.get(cell.vertical.name);
+    const x1 = left.x + 21;
+    const x2 = right.x - 21;
+    const bend = (x2 - x1) * .45;
+    const path = "M " + x1 + " " + left.y + " C " + (x1 + bend) + " " + left.y +
+      ", " + (x2 - bend) + " " + right.y + ", " + x2 + " " + right.y;
+    const group = svgElement("g", {
+      class: "edge" + (cell.bulb ? " bulb" : "") + (cell.conflict ? " conflict" : ""),
+      "data-index": cell.index, "data-cell": cell.name, tabindex: 0, role: "button",
+      "aria-label": "Inspect cell " + cell.name + ", " + cell.horizontal.name + " to " + cell.vertical.name
+    });
+    const hit = svgElement("path", { class: "hit", d: path });
+    group.append(svgElement("path", { class: "wire", d: path }), hit);
+    group.addEventListener("pointerenter", () => showHover(cell.index));
+    group.addEventListener("pointerleave", () => showHover(null));
+    group.addEventListener("focus", () => showHover(cell.index));
+    group.addEventListener("blur", () => showHover(null));
+    group.addEventListener("click", () => pinCell(cell.index));
+    group.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        pinCell(cell.index);
+      }
+    });
+    edgeElements.set(cell.index, { group, path });
+    wires.append(group);
+  }
+
+  graphElement.append(wires, highlightWire, vertices);
+}
+
+function updateLink() {
+  const index = state.hovered ?? state.selected;
+  const active = model.byIndex[index];
+  boardButtons.forEach((button, i) => {
+    const cell = model.byIndex[i];
+    button.classList.toggle("active", Boolean(active && i === index));
+    button.classList.toggle("trace", Boolean(active && cell &&
+      (cell.horizontal === active.horizontal || cell.vertical === active.vertical)));
+  });
+
+  for (const [name, element] of vertexElements) {
+    element.classList.toggle("active", Boolean(active &&
+      (active.horizontal.name === name || active.vertical.name === name)));
+  }
+
+  if (active && edgeElements.has(index)) {
+    highlightWire.setAttribute("d", edgeElements.get(index).path);
+    highlightWire.setAttribute("visibility", "visible");
+    byId("link-title").textContent = "Cell " + active.name + " — " + active.horizontal.name + " ↔ " + active.vertical.name;
+    byId("link-detail").textContent = "Row " + (active.row + 1) + ", column " + (active.column + 1) +
+      (active.bulb ? " · bulb" : "") +
+      (state.mode === "decay" ? " · brightness " + active.brightness + " / " + model.target :
+        (active.brightness > 0 ? " · lit" : " · unlit"));
+  } else {
+    highlightWire.setAttribute("visibility", "hidden");
+    byId("link-title").textContent = "Each white cell gives one edge.";
+    byId("link-detail").textContent = "Hover over a cell or select an edge to see its two segments.";
+  }
+}
+
+function updateStatus() {
+  const count = model.white.length;
+  byId("board-size").textContent = state.rows + " × " + state.columns;
+  byId("graph-size").textContent = (model.horizontal.segments.length + model.vertical.segments.length) +
+    " vertices · " + count + " edges";
+  byId("bulb-count").textContent = model.bulbs.length;
+  byId("lit-count").textContent = model.lit + "/" + count;
+  byId("conflict-count").textContent = model.conflicts;
+  byId("clear-bulbs").disabled = model.bulbs.length === 0;
+  const status = byId("board-status");
+  status.className = "status";
+  if (model.conflicts) {
+    status.textContent = "Red bulbs illuminate each other.";
+    status.classList.add("problem");
+  } else if (count && count === model.lit) {
+    status.textContent = "Feasible placement";
+    status.classList.add("ok");
+  } else if (!count) {
+    status.textContent = "Use Wall to open a cell.";
+  } else {
+    const left = count - model.lit;
+    status.textContent = left + (left === 1 ? " cell" : " cells") +
+      (state.mode === "decay" ? " below the brightness target." : " still unlit.");
+  }
+  const notes = {
+    classic: "In Classic, a feasible placement corresponds to a maximal matching.",
+    range: "The graph shows full segments. Bulb conflicts follow the chosen range.",
+    decay: "Light loses one unit per step and adds up. Any positive light between bulbs causes a conflict."
+  };
+  byId("mode-note").textContent = notes[state.mode];
+}
+
+function render() {
+  model = analyzeBoard(state);
+  drawBoard();
+  drawGraph();
+  updateStatus();
+  updateLink();
+}
+
+function showHover(index) {
+  state.hovered = index;
+  updateLink();
+}
+
+function pinCell(index) {
+  state.selected = state.selected === index ? null : index;
+  updateLink();
+}
+
+function setCursor(index) {
+  if (boardButtons[state.cursor]) boardButtons[state.cursor].tabIndex = -1;
+  state.cursor = index;
+  if (boardButtons[index]) boardButtons[index].tabIndex = 0;
+}
+
+function editCell(index, tool) {
+  const tile = state.tiles[index];
+  if (tool === "inspect") {
+    pinCell(index);
+    return;
+  }
+  if (tool === "bulb" && tile === "#") {
+    byId("board-status").textContent = "Choose Wall to remove this wall.";
+    return;
+  }
+  state.tiles[index] = tool === "wall" ? (tile === "#" ? "." : "#") :
+    (tile === "*" ? "." : "*");
+  state.selected = state.tiles[index] === "#" ? null : index;
+  state.hovered = null;
+  state.cursor = index;
+  byId("preset").value = "";
+  render();
+  boardButtons[index].focus({ preventScroll: true });
+}
+
+function syncLightControls() {
+  byId("mode").value = state.mode;
+  byId("range-field").hidden = state.mode !== "range";
+  byId("power-field").hidden = state.mode !== "decay";
+  byId("target-field").hidden = state.mode !== "decay";
+  for (const id of sliders) {
+    byId(id).value = state[id];
+    byId(id + "-value").value = state[id];
+  }
+}
+
+function setBoard(rows) {
+  state.rows = rows.length;
+  state.columns = rows[0].length;
+  state.tiles = rows.flatMap(row => [...row]);
+  state.cursor = 0;
+  state.hovered = null;
+  state.selected = null;
+  byId("rows").value = state.rows;
+  byId("columns").value = state.columns;
+}
+
+function loadPreset(key) {
+  if (key === "blank") {
+    setBoard(Array.from({ length: state.rows }, () => ".".repeat(state.columns)));
+  } else {
+    const preset = presets[key];
+    setBoard(preset.rows);
+    state.mode = preset.mode;
+    state.range = preset.range ?? 1;
+    state.power = preset.power ?? 10;
+    state.target = preset.target ?? 7;
+  }
+  syncLightControls();
+  render();
+}
+
+for (const tool of tools) {
+  tool.addEventListener("click", () => {
+    state.tool = tool.dataset.tool;
+    for (const button of tools) button.setAttribute("aria-pressed", button === tool);
+  });
+}
+
+byId("preset").addEventListener("change", (event) => loadPreset(event.target.value));
+byId("dimensions").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const rows = byId("rows").valueAsNumber;
+  const columns = byId("columns").valueAsNumber;
+  const resized = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: columns }, (_, c) =>
+      r < state.rows && c < state.columns ? state.tiles[r * state.columns + c] : ".").join(""));
+  setBoard(resized);
+  byId("preset").value = "";
+  render();
+});
+
+byId("mode").addEventListener("change", (event) => {
+  state.mode = event.target.value;
+  syncLightControls();
+  render();
+});
+for (const key of sliders) {
+  byId(key).addEventListener("input", (event) => {
+    state[key] = event.target.valueAsNumber;
+    byId(key + "-value").value = state[key];
+    render();
+  });
+}
+
+byId("clear-bulbs").addEventListener("click", () => {
+  state.tiles = state.tiles.map(tile => tile === "*" ? "." : tile);
+  byId("preset").value = "";
+  render();
+});
+
+boardElement.addEventListener("keydown", (event) => {
+  const direction = {
+    ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]
+  }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const row = Math.floor(state.cursor / state.columns) + direction[0];
+  const col = state.cursor % state.columns + direction[1];
+  if (row >= 0 && row < state.rows && col >= 0 && col < state.columns) {
+    boardButtons[row * state.columns + col].focus();
+  }
+});
+
+const fullscreen = byId("fullscreen");
+if (!document.fullscreenEnabled) fullscreen.hidden = true;
+fullscreen.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    byId("board-status").textContent = "Use your browser’s full-screen command.";
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  byId("fullscreen-label").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+});
+
+loadPreset("paper");
+</script>
+</body>
+</html>
